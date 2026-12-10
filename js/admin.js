@@ -604,7 +604,7 @@ function renderCreate(box, { onPublished, onUnauthorized }) {
     preview,
     h("h2", {}, "Ajustes"),
     h("label", { class: "field" }, h("span", {}, "Título"), titulo),
-    h("div", { class: "row2" }, h("label", { class: "field" }, h("span", {}, "Grupo (opcional)"), grupo), h("label", { class: "field" }, h("span", {}, "Tiempo en minutos (0 = sin límite)"), tiempo)),
+    h("div", { class: "row2" }, h("label", { class: "field" }, h("span", {}, "Grupo (opcional)"), grupo, h("small", { class: "hint" }, "Se guarda en los resultados de cada alumno, que ya no tiene que escribirlo. Si lo dejas vacío, se le pide al alumno.")), h("label", { class: "field" }, h("span", {}, "Tiempo en minutos (0 = sin límite)"), tiempo)),
     h("label", { class: "field" }, h("span", {}, "Código de acceso (opcional)"), codigo, h("div", { style: "margin-top:6px" }, genCode)),
     h("label", { class: "field" }, h("span", {}, "Instrucciones para el alumno (opcional)"), instrucciones, h("small", { class: "hint" }, "Se muestran al principio del examen, encima de la primera pregunta, cuando el alumno ya ha empezado.")),
     h("label", { class: "field" }, h("span", {}, "Penalización por cada error"), penaltySelect, customRow, penaltyExample),

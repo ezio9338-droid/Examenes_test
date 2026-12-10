@@ -124,12 +124,25 @@ test("validaciones de submit", () => {
   const base = { action: "submit", examId: id, nombre: "A", grupo: "B", respuestas: {} };
   assert.equal(env.post({ ...base, nombre: "" }).error, "invalid_name");
   assert.equal(env.post({ ...base, nombre: "x".repeat(61) }).error, "invalid_name");
-  assert.equal(env.post({ ...base, grupo: "x".repeat(61) }).error, "invalid_group");
+  // sin grupo en el examen, el alumno tiene que escribirlo
+  const sinGrupo = publish(env, { grupo_destino: "" });
+  assert.equal(env.post({ ...base, examId: sinGrupo, grupo: "x".repeat(61) }).error, "invalid_group");
+  assert.equal(env.post({ ...base, examId: sinGrupo, grupo: "" }).error, "invalid_group");
   assert.equal(env.post({ ...base, respuestas: { q1: "z" } }).error, "invalid_answers");
   assert.equal(env.post({ ...base, respuestas: { q99: "a" } }).error, "invalid_answers");
   assert.equal(env.post({ ...base, respuestas: [] }).error, "invalid_answers");
   assert.equal(env.post({ ...base, examId: "nope" }).error, "not_found");
   assert.equal(env.results(id).rows.length, 1, "no se guarda nada si falla");
+});
+
+test("el grupo del examen se impone al que envíe el alumno", () => {
+  const env = makeEnv();
+  const id = publish(env); // grupo_destino: 2A
+  assert.equal(env.get({ action: "exam", id }).exam.grupo_destino, "2A");
+  assert.equal(env.post({ action: "submit", examId: id, nombre: "A", apellidos: "B", respuestas: {} }).ok, true, "sin grupo");
+  assert.equal(env.post({ action: "submit", examId: id, nombre: "C", apellidos: "D", grupo: "3B", respuestas: {} }).ok, true);
+  const rows = env.results(id).rows;
+  assert.deepEqual([cell(rows, 1, "grupo"), cell(rows, 2, "grupo")], ["2A", "2A"]);
 });
 
 test("acciones de administrador exigen token", () => {
@@ -168,7 +181,7 @@ test("permitir_negativa se respeta en el servidor", () => {
 test("regresión: un id con forma de notación científica no se convierte en número", () => {
   // Los 8 primeros caracteres del uuid serían "545297e4": Sheets lo guardaría como 5452970000.
   const env = makeEnv("secreto", { uuid: () => "545297e4-aaaa-bbbb-cccc-dddddddddddd" });
-  const id = publish(env);
+  const id = publish(env, { grupo_destino: "" });
   assert.match(id, /^x/);
   const row = env.sheets.get("Examenes").rows[1];
   assert.equal(row[0], id, "el id guardado es el que se devolvió");

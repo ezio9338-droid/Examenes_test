@@ -182,6 +182,9 @@ function showStart(info, exam) {
   const nombre = h("input", { name: "nombre", maxlength: MAX_TEXT, autocomplete: "given-name", required: true });
   const apellidos = h("input", { name: "apellidos", maxlength: MAX_TEXT, autocomplete: "family-name", required: true });
   const grupo = h("input", { name: "grupo", maxlength: MAX_TEXT, required: true });
+  // El grupo lo pone el profesor al crear el examen; solo se pregunta si el examen no lo tiene.
+  const fixedGroup = String(info.grupo_destino ?? exam?.grupo_destino ?? "").replace(/\s+/g, " ").trim().slice(0, MAX_TEXT);
+  if (fixedGroup) grupo.value = fixedGroup;
   const code = h("input", { name: "code", autocomplete: "off", autocapitalize: "off" });
   // Parte convalidable (p. ej. formulación): el alumno que la tiene convalidada lo marca y no ve esas preguntas.
   const part = info.convalidable ?? convalidablePart(exam?.questions);
@@ -189,7 +192,7 @@ function showStart(info, exam) {
   if (last) {
     nombre.value = last.nombre ?? "";
     apellidos.value = last.apellidos ?? "";
-    grupo.value = last.grupo ?? "";
+    if (!fixedGroup) grupo.value = last.grupo ?? "";
     code.value = last.code ?? "";
     convalidada.checked = Boolean(last.convalidada);
   }
@@ -207,7 +210,7 @@ function showStart(info, exam) {
     ...[
     h("label", { class: "field" }, h("span", {}, "Nombre"), nombre),
     h("label", { class: "field" }, h("span", {}, "Apellidos"), apellidos),
-    h("label", { class: "field" }, h("span", {}, "Grupo"), grupo, h("small", { class: "hint" }, "Por ejemplo: 2º A")),
+    fixedGroup ? null : h("label", { class: "field" }, h("span", {}, "Grupo"), grupo, h("small", { class: "hint" }, "Por ejemplo: 2º A")),
     needsCode
       ? h("label", { class: "field" }, h("span", {}, "Código de acceso"), code, h("small", { class: "hint" }, "Te lo da tu profesor."))
       : null,
@@ -1461,6 +1464,7 @@ async function main() {
         {
           titulo: res.exam.titulo,
           n_preguntas: res.exam.questions.length,
+          grupo_destino: res.exam.grupo_destino,
           tiempo_min: res.exam.tiempo_min,
           requiere_codigo: false,
           control_salidas: res.exam.control_salidas,

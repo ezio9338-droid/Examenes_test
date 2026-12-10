@@ -2,7 +2,7 @@
 
 Aplicación web **gratuita** para publicar exámenes tipo test (por ejemplo, de Física y Química), compartirlos con un enlace y recibir los resultados ya corregidos **con penalización por error**.
 
-- Los alumnos **no necesitan cuenta**: abren el enlace, escriben su nombre, apellidos y grupo, y hacen el examen (también desde el móvil o el iPad).
+- Los alumnos **no necesitan cuenta**: abren el enlace, escriben su nombre y apellidos, y hacen el examen (el grupo lo pones tú al crear el examen) (también desde el móvil o el iPad).
 - Los errores restan y las preguntas en blanco no. La **penalización por error** (siempre una fracción de punto: 1/3, 1/4, 2/5…) la eliges tú al publicar cada examen.
 - Las preguntas pueden llevar **imágenes** (gráficas, esquemas, fotos), y el examen puede **vigilar si el alumno sale de la pantalla**.
 - La corrección se hace en el servidor (Google Apps Script), no en el navegador del alumno.
@@ -331,7 +331,7 @@ Requiere `Code.gs` actualizado: si no lo está, el panel lo detecta y **no publi
 
 1. Abre `admin.html` e introduce tu token (se guarda solo en tu navegador).
 2. En **Crear examen**, sube el archivo (o pega el texto). Verás una vista previa con la respuesta correcta marcada; revisa que sea la que esperas. Si hay errores, la pantalla te dice en qué pregunta.
-3. Rellena los ajustes: título, grupo, tiempo límite, código de acceso (opcional), **penalización por cada error**, barajar preguntas y opciones, mostrar la nota al terminar, permitir nota negativa, **vigilar salidas** (con cuántas se permiten) y, opcionalmente, **exigir pantalla completa en ordenadores**.
+3. Rellena los ajustes: título, grupo (el alumno no tiene que escribirlo: se guarda este en sus resultados; si lo dejas vacío, se le pide a cada alumno), tiempo límite, código de acceso (opcional), **penalización por cada error**, barajar preguntas y opciones, mostrar la nota al terminar, permitir nota negativa, **vigilar salidas** (con cuántas se permiten) y, opcionalmente, **exigir pantalla completa en ordenadores**.
 4. **Publicar examen.** Obtendrás un **enlace** y un **código QR** para dárselos a los alumnos.
 
 ### Examen vigilado (control de salidas)
