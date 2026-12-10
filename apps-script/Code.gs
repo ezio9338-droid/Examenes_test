@@ -151,6 +151,7 @@ function getExam_(params) {
     n_preguntas: questions.length,
     n_cortas: questions.filter(isShort_).length,
     convalidable: convalidablePart_(questions),
+    grupo_destino: exam.grupo_destino,
     tiempo_min: exam.tiempo_min,
     requiere_codigo: exam.codigo_acceso !== '',
     control_salidas: exam.control_salidas,
@@ -213,12 +214,14 @@ function submit_(p) {
   if (hasSurnameField && (!apellidos || apellidos.length > MAX_TEXT)) {
     return fail_('invalid_surname', 'Los apellidos son obligatorios (máximo ' + MAX_TEXT + ' caracteres).');
   }
-  if (!grupo || grupo.length > MAX_TEXT) {
-    return fail_('invalid_group', 'El grupo es obligatorio (máximo ' + MAX_TEXT + ' caracteres).');
-  }
 
   var exam = findExam_(p.examId);
   if (!exam) return fail_('not_found', 'Este examen no existe.');
+  // El grupo lo pone el profesor al crear el examen: el alumno solo lo escribe si el examen no lo tiene.
+  if (cleanText_(exam.grupo_destino)) grupo = cleanText_(exam.grupo_destino).slice(0, MAX_TEXT);
+  if (!grupo || grupo.length > MAX_TEXT) {
+    return fail_('invalid_group', 'El grupo es obligatorio (máximo ' + MAX_TEXT + ' caracteres).');
+  }
   if (!exam.activo) return fail_('closed', 'Este examen está cerrado.');
   var codeCheck = checkCode_(exam, p.code);
   if (codeCheck) return fail_(codeCheck, 'El código de acceso no es correcto.');
