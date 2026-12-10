@@ -6,10 +6,11 @@ import { studentLink, reviewLink, randomCode, formatNumber } from "./util.js";
 import { parsePenalty, questionValue, isOpenQuestion, isShortQuestion } from "./grading.js";
 import { collectImageRefs, matchImage, MAX_IMAGES, MAX_TOTAL_IMAGE_CHARS } from "./images.js";
 import { prepareImage } from "./image-encode.js";
-import { richNodes } from "./rich.js";
+import { richNodes, formatNodes } from "./rich.js";
 import { caseMatters, blankLabels, numericMargin, usesMargin } from "./short.js";
 import { convalidablePart, isConvalidable } from "./gift.js";
 import { showCorrection, exportNotes, exportGift } from "./correction.js";
+import { showStats } from "./estadisticas.js";
 
 const TOKEN_KEY = "admin_token";
 const WARN_CHARS = 45000;
@@ -327,6 +328,7 @@ function showPanel(initialExams) {
             ex.n_abiertas || ex.n_cortas || ex.convalidable
               ? h("button", { class: "btn small", type: "button", onclick: () => showCorrection(app, { token, ex, onBack: main, onUnauthorized }) }, ex.n_abiertas ? "Corregir abiertas" : ex.n_cortas ? "Revisar respuestas cortas" : "Revisar convalidaciones")
               : null,
+            ex.envios ? h("button", { class: "btn secondary small", type: "button", onclick: () => showStats(app, { token, ex, onBack: main, onUnauthorized }) }, "Estadísticas") : null,
             exportBtn,
             ex.envios ? h("button", { class: "btn secondary small", type: "button", onclick: () => showReviewLinks({ token, ex, onBack: main, onUnauthorized }) }, "Enlaces de revisión") : null,
             giftBtn,
@@ -495,11 +497,11 @@ function renderCreate(box, { onPublished, onUnauthorized }) {
                     "div",
                     { class: "small" },
                     h("p", {}, `Respuesta corta con ${q.huecos.length} cuadros (todo o nada: cuenta como bien solo si lo están todos).`),
-                    q.huecos.map((list, k) => h("p", {}, `${blankLabels(q.text)[k]}: `, h("strong", { class: "correct" }, list.join(" · ")), caseNote(list)))
+                    q.huecos.map((list, k) => h("p", {}, ...formatNodes(blankLabels(q.text)[k]), ": ", h("strong", { class: "correct" }, list.join(" · ")), caseNote(list)))
                   )
               : isShortQuestion(q)
                 ? h("p", { class: "small" }, `Respuesta corta. ${q.respuestas.length === 1 ? "Válida" : "Válidas"}: `, h("strong", { class: "correct" }, q.respuestas.join(" · ")), caseNote(q.respuestas))
-                : h("ol", {}, q.options.map((o) => h("li", { class: o.id === q.correct ? "correct" : null }, o.text, o.id === q.correct ? " ✓" : "")))
+                : h("ol", {}, q.options.map((o) => h("li", { class: o.id === q.correct ? "correct" : null }, ...formatNodes(o.text), o.id === q.correct ? " ✓" : "")))
           )
         )
       )

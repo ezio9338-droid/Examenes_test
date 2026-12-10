@@ -244,7 +244,7 @@ REGLAS DEL FORMATO (obligatorias):
    }
 3. Cada pregunta de test tiene EXACTAMENTE UNA opción correcta (=) y entre 2 y 6 opciones (preferible 4). Nada de varias correctas, verdadero/falso con %pesos%, huecos ni emparejamientos.
 4. Varía la posición de la opción correcta (no la pongas siempre la primera). La opción correcta NO debe ser la más larga ni la más detallada: escribe las incorrectas con una longitud parecida (o más largas), con detalles creíbles pero falsos, para que la longitud no delate la respuesta.
-5. No pongas feedback (#...), ni pesos (%50%), ni categorías ($CATEGORY), ni formato [html]/[markdown].
+5. No pongas feedback (#...), ni pesos (%50%), ni categorías ($CATEGORY), ni formato [html]/[markdown] (la negrita y el subrayado de la regla 11 sí se admiten).
 6. PUNTOS: la marca [valor=N] va al PRINCIPIO del enunciado, justo después del título ::Pxx::. N es un número mayor que 0 (usa punto o coma decimal: 1, 2, 0.5). Si una pregunta vale 1 punto puedes omitirla.
 7. PREGUNTAS ABIERTAS (respuesta escrita por el alumno): llaves VACÍAS, sin opciones. Ejemplo:
    ::A01::[valor=3] Explica con tus palabras qué es el método científico.{}
@@ -262,6 +262,7 @@ REGLAS DEL FORMATO (obligatorias):
 8. Para escribir los caracteres : = ~ # { } dentro de un texto, ponles delante una barra invertida (\= \{ \}...). Evita fórmulas en LaTeX; escribe las fórmulas con texto simple (v = d/t, 3x^2).
 9. Imágenes (solo en el enunciado, no en opciones): ![descripción](nombre.png) con un nombre de archivo simple, sin carpetas ni http. Solo si yo te indico qué imágenes hay.
 10. Títulos ::P01::, ::P02::... correlativos (A01, A02... para abiertas; C01, C02... para respuesta corta). Los comentarios empiezan por //.
+11. SOLO si te digo que el examen es para un alumno con necesidades educativas especiales: resalta lo importante con **negrita** (dos asteriscos pegados a la palabra: **NO**) y __subrayado__ (dos guiones bajos pegados: __masa__). Pon en negrita las negaciones y las palabras que cambian el sentido (NO, NUNCA, EXCEPTO, INCORRECTA) y subraya el dato o concepto clave que se pregunta. Pocas palabras por pregunta (1-3), nunca frases enteras, y no resaltes nada que delate la respuesta correcta. Usa enunciados cortos, una sola idea por pregunta y vocabulario sencillo.
 
 PUNTUACIÓN QUE QUIERO:
 [ESCRÍBELO AQUÍ, por ejemplo:]
@@ -281,6 +282,27 @@ PUNTUACIÓN QUE QUIERO:
 | Respuesta corta | «Añade 5 preguntas de respuesta corta de formulación (fórmula ↔ nombre), de 0,5 puntos.» |
 
 No hace falta que sumen 10: la nota se proporciona sobre 10 con el total. Revisa siempre la **vista previa del panel** (respuesta correcta marcada ✓, valor de cada pregunta y reparto total) antes de publicar: la IA puede equivocarse, y la corrección del test depende de que la opción marcada con `=` sea la buena. Fíjate también en que la IA no haya puesto casi siempre la opción correcta como la más larga.
+
+### Negrita y subrayado (exámenes adaptados)
+
+Para adaptar un examen a un alumno con **necesidades educativas especiales** puedes resaltar palabras en el enunciado y en las opciones:
+
+| Escribes | El alumno ve |
+|---|---|
+| `**NO**` | **NO** (negrita) |
+| `__masa__` | <u>masa</u> (subrayado) |
+| `**__nunca__**` | las dos cosas |
+
+```
+::P01::¿Qué sustancia **NO** es un __metal__?{
+=Azufre
+~Hierro
+~Cobre
+~Sodio
+}
+```
+
+La marca solo cuenta si va **pegada** a la palabra (`**NO**`, no `** NO **`), así que las rayas para completar (`____`) y cosas como `2 ** 3` se ven tal cual. Funciona en todos los exámenes, sin activar nada, y se ve en la vista previa del panel, en el examen y en la revisión. Si le pides el GIFT a una IA, dile que el examen es para un alumno con necesidades especiales: la regla 11 del bloque de arriba le explica cómo usar las marcas.
 
 ### Imágenes en las preguntas
 
@@ -376,6 +398,18 @@ Las hojas de exámenes publicados **antes** de este cambio conservan su formato 
 
 `envio_id` es un identificador interno que evita filas repetidas si un envío se reintenta. `posible_duplicado` es `TRUE` si ya había un envío con los mismos apellidos, nombre y grupo (sin tener en cuenta tildes, mayúsculas ni espacios). No se bloquea el envío; solo se marca para que lo revises.
 
+### Estadísticas del examen
+
+En **Mis exámenes**, cuando un examen ya tiene envíos, pulsa **Estadísticas**. Verás:
+
+- **Notas**: número de envíos, nota media, mediana, porcentaje de aprobados, nota más alta y más baja, y un gráfico con cuántos alumnos sacan cada nota (de 0 a 10).
+- **Preguntas destacadas**: la **más fallada** (más errores), la que **más dejan en blanco**, la **más difícil** y la **más fácil** (según el porcentaje medio de los puntos de la pregunta que consigue el grupo).
+- **Pregunta a pregunta**: cuántos la tienen bien, mal, a medias (abiertas y cortas con parte de los puntos) o en blanco. Al desplegar una pregunta de test se ve **cuántos eligen cada opción**; la respuesta equivocada más elegida sale en rojo, porque suele señalar un error de concepto frecuente.
+
+Si el examen tiene alumnos de varios grupos, arriba puedes elegir **un grupo** o todos. Quien tiene convalidada la parte convalidable no cuenta en esas preguntas (no las vio), y las preguntas abiertas que aún no has corregido no cuentan hasta que las corrijas. Las letras de las opciones son las del GIFT original (al alumno se le pueden mostrar barajadas).
+
+Requiere `Code.gs` actualizado: si no lo está, el panel te lo dice.
+
 ### La pestaña «Examenes»
 
 Es el registro de tus exámenes, con el mismo diseño que las hojas de resultados: título en negrita, **activo** en verde (abierto) o rojo (cerrado), fecha de creación legible. Las columnas técnicas (las preguntas con sus soluciones y el identificador de la hoja de resultados) quedan **ocultas**; no las borres. Al publicar un examen nuevo, la pestaña se pone bonita aunque ya la tuvieras. Puedes abrir o cerrar un examen desde el panel o cambiando `activo` a mano.
@@ -462,12 +496,15 @@ js/config.js               URL del Apps Script
 js/api.js                  Llamadas al Apps Script (POST como text/plain, sin preflight CORS)
 js/student.js, admin.js    Lógica de cada página
 js/correction.js           Pantalla de corrección de abiertas y de respuesta corta, y exportación CSV
+js/stats.js                Estadísticas del examen por pregunta y de las notas (pura)
+js/estadisticas.js         Pantalla de estadísticas del panel
+js/format.js               **negrita** y __subrayado__ en enunciados y opciones (pura)
 js/gift.js                 Parser GIFT: [valor=N], respuesta corta {=a =b} y abiertas {} (función pura)
 js/grading.js              Corrección ponderada y penalización fraccionaria (pura; replicada en Code.gs)
 js/short.js                Comparación de respuestas cortas (pura; replicada en Code.gs)
 js/images.js               Citas de imágenes ![alt](archivo.png) y límites (puro; réplica parcial en Code.gs)
 js/image-encode.js         Reduce y codifica las imágenes en el navegador (canvas)
-js/rich.js                 Pinta un enunciado con imágenes sin insertar HTML
+js/rich.js                 Pinta un enunciado con imágenes, negrita y subrayado sin insertar HTML
 js/watch.js                Máquina de estados de la vigilancia (pura; márgenes por señal)
 js/presence.js             ¿Ventana reducida? (pura)
 js/util.js, dom.js         Utilidades
