@@ -4,7 +4,8 @@ import { fetchExam, fetchTime, submitExam, fetchReview, beaconSubmit, NetworkErr
 import { h } from "./dom.js";
 import { isReducedWindow, mouseExitZone, trackLargest } from "./presence.js";
 import { createWatcher } from "./watch.js";
-import { richNodes } from "./rich.js";
+import { richNodes, formatNodes } from "./rich.js";
+import { stripFormat } from "./format.js";
 import { normalize, seededShuffle, formatClock, penaltyFraction, formatNumber, newSendId, reviewLink } from "./util.js";
 import { parsePenalty, questionValue, isOpenQuestion, isShortQuestion } from "./grading.js";
 import { MAX_SHORT_CHARS, BLANK, blankLabels } from "./short.js";
@@ -420,7 +421,7 @@ function renderExam(session) {
         blank.disabled = false;
       });
       group.append(
-        h("label", { class: "option" }, input, h("span", {}, h("span", { class: "letter" }, "ABCDEFGHIJKLMNOPQRSTUVWXYZ"[j]), o.text))
+        h("label", { class: "option" }, input, h("span", {}, h("span", { class: "letter" }, "ABCDEFGHIJKLMNOPQRSTUVWXYZ"[j]), ...formatNodes(o.text)))
       );
       return input;
     });
@@ -481,7 +482,7 @@ function renderExam(session) {
       autocomplete: "off",
       autocapitalize: "off",
       spellcheck: "false",
-      "aria-label": label ?? "Tu respuesta",
+      "aria-label": label ? stripFormat(label) : "Tu respuesta",
       placeholder: label ? null : "Escribe aquí tu respuesta",
     });
     input.setAttribute("autocorrect", "off");
@@ -500,7 +501,7 @@ function renderExam(session) {
       }
     });
     const hint = h("small", { class: "hint" }, "Las tildes no cuentan; en las fórmulas, sí las mayúsculas de los símbolos.");
-    if (label) return h("div", { class: "open-box" }, h("div", { class: "blank-row" }, h("span", { class: "blank-label" }, `${label}:`), input), hint);
+    if (label) return h("div", { class: "open-box" }, h("div", { class: "blank-row" }, h("span", { class: "blank-label" }, ...formatNodes(label), ":"), input), hint);
     return h("div", { class: "open-box" }, input, hint);
   }
 
@@ -528,7 +529,7 @@ function renderExam(session) {
         autocomplete: "off",
         autocapitalize: "off",
         spellcheck: "false",
-        "aria-label": labels[idx],
+        "aria-label": stripFormat(labels[idx]),
       });
       input.setAttribute("autocorrect", "off");
       input.value = values[idx];
@@ -1366,7 +1367,7 @@ function showReview(r, onBack = null) {
           h(
             "div",
             { class: "review-blank" },
-            h("p", { class: "muted small" }, `${c.etiqueta}:`),
+            h("p", { class: "muted small" }, ...formatNodes(c.etiqueta), ":"),
             c.respuesta ? h("p", { class: `review-open${state === "ok" || c.acertada ? "" : " wrong"}` }, c.respuesta) : h("p", { class: "muted" }, "(en blanco)"),
             state === "ok" || c.acertada ? null : h("p", { class: "review-open correct" }, c.correctas.join(" · "))
           )
@@ -1400,7 +1401,7 @@ function showReview(r, onBack = null) {
           "div",
           { class: `review-opt ${cls}` },
           h("span", { class: "letter" }, "ABCDEFGHIJKLMNOPQRSTUVWXYZ"[j]),
-          h("span", { class: "opt-text" }, o.text),
+          h("span", { class: "opt-text" }, ...formatNodes(o.text)),
           tag ? h("span", { class: "tag" }, tag) : null
         );
       })

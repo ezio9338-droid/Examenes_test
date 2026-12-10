@@ -60,7 +60,7 @@ const IMAGE_CHUNK = 40000;             // una celda admite 50 000 caracteres
 const CACHE_PART = 90000;              // una entrada de caché admite 100 KB
 const CACHE_SECONDS = 21600;
 const IMAGE_MIMES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
-const FEATURES = ['imagenes', 'abiertas', 'correccion', 'revision', 'cortas', 'instrucciones', 'exportar', 'cuadros', 'practica', 'convertir_practica', 'convalidable', 'margen', 'tiempo', 'puntos_cortas'];         // capacidades de esta versión del script (las lee el panel)
+const FEATURES = ['imagenes', 'abiertas', 'correccion', 'revision', 'cortas', 'instrucciones', 'exportar', 'cuadros', 'practica', 'convertir_practica', 'convalidable', 'margen', 'tiempo', 'puntos_cortas', 'estadisticas'];         // capacidades de esta versión del script (las lee el panel)
 const DEFAULT_ALLOWED_EXITS = 3;   // salidas permitidas antes del envío automático
 const MAX_ALLOWED_EXITS = 20;
 
@@ -678,6 +678,7 @@ function results_(p) {
   var H = rows.length ? headerMap_(rows[0].map(String)) : {};
   var openQs = questions.filter(isOpen_);
   var shortQs = questions.filter(isShort_);
+  var testQs = questions.filter(function (q) { return !isOpen_(q) && !isShort_(q); });
   var out = [];
   for (var i = 1; i < rows.length; i++) {
     var r = rows[i];
@@ -690,9 +691,12 @@ function results_(p) {
     });
     // Respuestas cortas: lo escrito, la corrección automática y la manual (null si no se ha tocado).
     var cortas = {};
+    var answers = {};
+    try { answers = JSON.parse(String(get('respuestas_json') || '{}')) || {}; } catch (err) { answers = {}; }
+    // Test: la opción elegida (null = en blanco), para las estadísticas del panel.
+    var test = {};
+    testQs.forEach(function (q) { var g = answers[q.id]; test[q.id] = typeof g === 'string' && g !== '' ? g : null; });
     if (shortQs.length) {
-      var answers = {};
-      try { answers = JSON.parse(String(get('respuestas_json') || '{}')) || {}; } catch (err) { answers = {}; }
       var manual = shortOverrides_(r, H);
       shortQs.forEach(function (q) {
         // Con varios cuadros, cada uno en su línea con su etiqueta («Prefijos: …»).
@@ -724,7 +728,8 @@ function results_(p) {
       nota: finalGrade_(exam, openQs, questions, r, H),
       pendientes: openQs.filter(function (q) { return abiertas[q.id].puntos === null; }).length,
       abiertas: abiertas,
-      cortas: cortas
+      cortas: cortas,
+      test: test
     });
   }
   return {
@@ -739,6 +744,10 @@ function results_(p) {
           out.huecos = q.huecos.map(function (a) { return a.slice(); }); // solo con el token del profesor
           out.etiquetas = blankLabels_(q.text);
         } else if (isShort_(q)) out.respuestas = q.respuestas.slice(); // solo con el token del profesor
+        else if (!isOpen_(q)) { // test: opciones y la correcta, para las estadísticas (solo con el token del profesor)
+          out.options = (q.options || []).map(function (o) { return { id: o.id, text: o.text }; });
+          out.correct = q.correct;
+        }
         return out;
       }),
       imagenes: loadImages_(exam.id, questions)

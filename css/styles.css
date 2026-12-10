@@ -278,3 +278,61 @@ dialog.warning h2 { color: var(--danger); }
 .review-link { margin-top: 14px; }
 .review-link-item { padding: 10px 0; border-top: 1px solid var(--border); }
 .review-link-item .answer-head { margin-bottom: 6px; }
+
+/* Negrita y subrayado en enunciados y opciones (**negrita**, __subrayado__) */
+.fmt-bold { font-weight: 700; }
+u { text-decoration-thickness: 2px; text-underline-offset: 3px; }
+
+/* ------------------------------ Estadísticas ------------------------------ */
+.stat-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 16px; }
+.stat-tile { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius); }
+.stat-label { font-size: 0.8rem; color: var(--muted); font-weight: 600; }
+.stat-value { font-size: 1.6rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.stat-note { font-size: 0.8rem; color: var(--muted); }
+.histogram { margin: 0; }
+.hist-bars { display: flex; align-items: flex-end; gap: 2px; height: 150px; padding-top: 18px; border-bottom: 1px solid var(--border); }
+.hist-col { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; position: relative; }
+.hist-bar { width: 100%; max-width: 48px; background: var(--muted); opacity: 0.55; border-radius: 4px 4px 0 0; min-height: 0; }
+.hist-bar.pass { background: var(--primary); opacity: 1; }
+.hist-count { font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+.hist-label { position: absolute; bottom: -20px; font-size: 0.8rem; color: var(--muted); }
+.histogram figcaption { margin-bottom: 4px; }
+.histogram { padding-bottom: 22px; }
+.stat-highlights { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+.stat-highlight { padding: 10px 12px; border-radius: var(--radius); border-left: 4px solid var(--border); background: var(--bg); }
+.stat-highlight p { margin: 4px 0 0; }
+.stat-highlight.bad { border-left-color: var(--danger); }
+.stat-highlight.blank { border-left-color: var(--muted); }
+.stat-highlight.hard { border-left-color: var(--warn); }
+.stat-highlight.ok { border-left-color: var(--ok); }
+.stack-legend { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 8px; color: var(--muted); }
+.stack-legend > span { display: inline-flex; align-items: center; gap: 6px; }
+.swatch { display: inline-block; width: 12px; height: 12px; border-radius: 3px; }
+.stack-bar { display: flex; gap: 2px; height: 12px; width: 100%; }
+.stack-seg { min-width: 3px; }
+.stack-seg:first-child { border-radius: 4px 0 0 4px; }
+.stack-seg:last-child { border-radius: 0 4px 4px 0; }
+.stack-seg:only-child { border-radius: 4px; }
+.stack-seg.ok, .swatch.ok { background: var(--ok); }
+.stack-seg.partial, .swatch.partial { background: var(--warn); }
+.stack-seg.bad, .swatch.bad { background: var(--danger); }
+.stack-seg.blank, .swatch.blank { background: var(--border); }
+.stat-q { border-top: 1px solid var(--border); padding: 10px 0; }
+.stat-q summary { cursor: pointer; display: grid; gap: 6px; list-style: none; }
+.stat-q summary::-webkit-details-marker { display: none; }
+.stat-q summary::before { content: "▸"; position: absolute; margin-left: -16px; color: var(--muted); }
+.stat-q[open] summary::before { content: "▾"; }
+.stat-q { padding-left: 16px; position: relative; }
+.stat-q-nums { color: var(--muted); font-variant-numeric: tabular-nums; }
+.stat-q-body { padding-top: 8px; }
+.opt-stats { display: grid; gap: 6px; }
+.opt-stat { display: grid; grid-template-columns: 28px minmax(0, 2fr) minmax(60px, 1fr) 36px; align-items: center; gap: 8px; }
+.opt-stat .letter { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--border); font-weight: 700; font-size: 0.85rem; }
+.opt-stat.correct .letter { border-color: var(--ok); background: var(--ok); color: var(--surface); }
+.opt-stat.distractor .letter { border-color: var(--danger); color: var(--danger); }
+.opt-stat-bar { height: 10px; background: var(--bg); border-radius: 4px; overflow: hidden; }
+.opt-stat-bar > span { display: block; height: 100%; background: var(--muted); border-radius: 0 4px 4px 0; }
+.opt-stat.correct .opt-stat-bar > span { background: var(--ok); }
+.opt-stat.distractor .opt-stat-bar > span { background: var(--danger); }
+.opt-stat-n { text-align: right; font-variant-numeric: tabular-nums; }
+.stat-highlight .stat-label { display: block; margin-bottom: 2px; }

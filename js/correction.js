@@ -1,7 +1,7 @@
 // Pantalla de corrección de preguntas abiertas y de respuesta corta, y exportación de las notas (panel del profesor).
 import { apiGet, apiPost, NetworkError } from "./api.js";
 import { h } from "./dom.js";
-import { richNodes } from "./rich.js";
+import { richNodes, formatNodes } from "./rich.js";
 import { formatNumber } from "./util.js";
 import { toGift } from "./gift.js";
 
@@ -252,7 +252,7 @@ export async function showCorrection(app, { token, ex, onBack, onUnauthorized })
         { class: "card q-head" },
         h("div", { class: "q-text" }, h("strong", {}, `${current.n}. `), ...richNodes(current.text, res.exam.imagenes ?? {})),
         Array.isArray(current.huecos)
-          ? current.huecos.map((list, k) => h("p", { class: "small" }, `${current.etiquetas?.[k] ?? `Cuadro ${k + 1}`}: `, h("strong", {}, list.join(" · "))))
+          ? current.huecos.map((list, k) => h("p", { class: "small" }, ...formatNodes(current.etiquetas?.[k] ?? `Cuadro ${k + 1}`), ": ", h("strong", {}, list.join(" · "))))
           : h("p", { class: "small" }, `${accepted.length === 1 ? "Respuesta aceptada" : "Respuestas aceptadas"}: `, h("strong", {}, accepted.join(" · "))),
         Array.isArray(current.huecos) ? h("p", { class: "muted small" }, "Todo o nada: la pregunta está bien solo si todos sus cuadros lo están.") : null,
         h("p", { class: "muted small" }, `Vale ${fmt(current.valor)} ${current.valor === 1 ? "punto" : "puntos"}. Ya están corregidas solas; si una respuesta está bien (o mal) aunque la corrección automática diga lo contrario, cámbiala con los botones y la nota del alumno se recalcula.${shortPoints ? " Para dar parte de los puntos, escríbelos en «Puntos» y pulsa Intro." : ""}`),
