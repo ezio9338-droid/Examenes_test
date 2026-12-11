@@ -82,9 +82,12 @@ export async function showCorrection(app, { token, ex, onBack, onUnauthorized })
   if (res.error === "unauthorized") return onUnauthorized();
   // Puntos a medias en las respuestas cortas: solo si el script de Google ya los admite (un Code.gs anterior los
   // tomaría como «volver a la corrección automática»).
-  const shortPoints = res.ok && res.exam.preguntas.some((q) => q.tipo === "corta")
-    ? await apiGet({ action: "version" }).then((v) => Boolean(v?.ok && v.funciones?.includes("puntos_cortas")), () => false)
-    : false;
+  const features = res.ok && res.exam.preguntas.some((q) => q.tipo === "corta")
+    ? await apiGet({ action: "version" }).then((v) => (v?.ok && Array.isArray(v.funciones) ? v.funciones : []), () => [])
+    : [];
+  const shortPoints = features.includes("puntos_cortas");
+  // Puntuar respuestas cortas en blanco (por ejemplo, al anular una pregunta): un Code.gs anterior no las sumaría.
+  const blankPoints = features.includes("puntos_blancos");
   if (!res.ok) {
     const msg = res.error === "bad_request" ? "El script de Google no está actualizado: actualiza Code.gs (Nueva versión) para poder corregir aquí." : res.message;
     app.replaceChildren(h("div", { class: "card" }, h("div", { class: "notice error" }, h("p", {}, msg)), h("button", { class: "btn secondary", type: "button", onclick: onBack }, "Volver")));
@@ -110,8 +113,13 @@ export async function showCorrection(app, { token, ex, onBack, onUnauthorized })
   const convCount = () => rows.filter((r) => r.convalidada).length;
   // Respuesta corta: la corrección a mano si la hay; si no, la automática.
   // Con puntos a medias (número) solo está bien del todo si tiene el valor entero de la pregunta.
-  const shortOk = (a, q = current) => Boolean(a?.texto?.trim()) && (typeof a.manual === "number" ? a.manual >= q.valor : (a.manual ?? a.auto));
-  const isPartial = (a) => Boolean(a?.texto?.trim()) && typeof a.manual === "number";
+  // En blanco: solo está bien si el profesor la ha dado por buena a mano.
+  const shortOk = (a, q = current) =>
+    a?.texto?.trim()
+      ? (typeof a.manual === "number" ? a.manual >= q.valor : (a.manual ?? a.auto))
+      : a?.manual === true || (typeof a?.manual === "number" && a.manual >= q.valor);
+  const isPartial = (a) => typeof a?.manual === "number";
+  const notInPart = (r, q = current) => !(r.convalidada && q.convalidable !== undefined);
   const shortRight = (q) => rows.filter((r) => shortOk(r.cortas[q.id], q)).length;
 
   function renderTabs() {
@@ -257,12 +265,60 @@ export async function showCorrection(app, { token, ex, onBack, onUnauthorized })
         Array.isArray(current.huecos) ? h("p", { class: "muted small" }, "Todo o nada: la pregunta está bien solo si todos sus cuadros lo están.") : null,
         h("p", { class: "muted small" }, `Vale ${fmt(current.valor)} ${current.valor === 1 ? "punto" : "puntos"}. Ya están corregidas solas; si una respuesta está bien (o mal) aunque la corrección automática diga lo contrario, cámbiala con los botones y la nota del alumno se recalcula.${shortPoints ? " Para dar parte de los puntos, escríbelos en «Puntos» y pulsa Intro." : ""}`),
         shortPoints ? null : h("p", { class: "muted small" }, "Para dar puntos a medias, actualiza Code.gs (Nueva versión)."),
+        blankPoints
+          ? h("p", { class: "muted small" }, "Las respuestas en blanco también se pueden puntuar. Si impugnas o anulas la pregunta, «Dar por buena a todos» la marca como correcta para toda la clase, también para quien la dejó en blanco.")
+          : h("p", { class: "muted small" }, "Para puntuar respuestas en blanco o dar la pregunta por buena a todos, actualiza Code.gs (Nueva versión)."),
+        blankPoints ? allGoodButton() : null,
         progress,
         only
       ),
       visible.length ? h("span") : h("div", { class: "notice ok" }, h("p", {}, rows.length ? "No hay respuestas incorrectas en esta pregunta. 🎉" : "Todavía no hay envíos.")),
       ...visible.map((r) => shortCard(r))
     );
+  }
+
+  // Impugnación: la pregunta se da por buena a todos (también a quien la dejó en blanco), uno a uno en la hoja.
+  function allGoodButton() {
+    const q = current;
+    const pending = () => rows.filter((r) => notInPart(r, q) && !shortOk(r.cortas[q.id] ?? { texto: "", auto: false, manual: null }, q));
+    const state = h("span", { class: "save-state small" });
+    const btn = h("button", { class: "btn secondary small", type: "button" }, "Dar por buena a todos");
+    btn.addEventListener("click", async () => {
+      const list = pending();
+      if (!list.length) {
+        state.textContent = "Ya la tienen bien todos.";
+        state.className = "save-state small ok";
+        return;
+      }
+      if (!confirm(`Se dará la pregunta ${q.n} por correcta (${fmt(q.valor)} ${q.valor === 1 ? "punto" : "puntos"}) a ${list.length} ${list.length === 1 ? "alumno" : "alumnos"} que no la tienen bien, también a quien la dejó en blanco, y se recalcularán sus notas.\n\nPuedes deshacerlo alumno por alumno. ¿Continuar?`)) return;
+      btn.disabled = true;
+      let done = 0;
+      let failed = 0;
+      for (const r of list) {
+        state.textContent = `Guardando ${done + failed + 1} de ${list.length}…`;
+        state.className = "save-state small";
+        const a = (r.cortas[q.id] = r.cortas[q.id] ?? { texto: "", auto: false, manual: null });
+        try {
+          const out = await apiPost({ action: "grade", token, examId: ex.id, envioId: r.envio_id, qid: q.id, correcta: a.auto && a.texto.trim() ? null : true });
+          if (out.error === "unauthorized") return onUnauthorized();
+          if (!out.ok) {
+            failed++;
+            continue;
+          }
+          a.manual = out.correcta;
+          r.aciertos = out.aciertos;
+          r.errores = out.errores;
+          if (out.nota !== "") r.nota = out.nota;
+          done++;
+        } catch {
+          failed++;
+        }
+      }
+      if (current === q) renderAll();
+      else renderTabs();
+      if (failed) alert(`No se han podido guardar ${failed} de ${list.length}. Vuelve a pulsar «Dar por buena a todos» para reintentarlo.`);
+    });
+    return h("div", { class: "grade-row" }, btn, state);
   }
 
   function shortCard(r) {
@@ -309,10 +365,13 @@ export async function showCorrection(app, { token, ex, onBack, onUnauthorized })
       const blank = !a.texto.trim();
       const ok = shortOk(a);
       const partial = isPartial(a) && !ok && a.manual > 0;
-      const state = blank ? "blank" : ok ? "ok" : partial ? "pending" : "bad";
+      const blankOnly = blank && !ok && !partial; // en blanco y sin puntos
+      const state = blankOnly ? "blank" : ok ? "ok" : partial ? "pending" : "bad";
       const how = a.manual === null || a.manual === undefined ? "automática" : "corregida a mano";
-      const label = blank ? "En blanco" : partial ? `${fmt(a.manual)} de ${fmt(current.valor)} puntos · ${how}` : `${ok ? "Correcta" : "Incorrecta"} · ${how}`;
-      card.className = `answer-card${blank ? "" : ok ? " graded" : partial ? " pending" : " wrong"}`;
+      const label = blank
+        ? blankOnly ? "En blanco" : ok ? "En blanco · dada por buena a mano" : `En blanco · ${fmt(a.manual)} de ${fmt(current.valor)} puntos a mano`
+        : partial ? `${fmt(a.manual)} de ${fmt(current.valor)} puntos · ${how}` : `${ok ? "Correcta" : "Incorrecta"} · ${how}`;
+      card.className = `answer-card${blankOnly ? "" : ok ? " graded" : partial ? " pending" : " wrong"}`;
       status.textContent = message;
       status.className = "save-state small ok";
       const chosen = (value) => !partial && ok === value;
@@ -339,13 +398,13 @@ export async function showCorrection(app, { token, ex, onBack, onUnauthorized })
       card.replaceChildren(
         h("div", { class: "answer-head" }, h("strong", {}, `${r.apellidos}, ${r.nombre}`), h("span", { class: "badge off-soft" }, r.grupo), h("span", { class: `review-status ${state}` }, label)),
         blank ? h("div", { class: "answer-text empty" }, "(En blanco)") : h("div", { class: "answer-text" }, a.texto),
-        blank
+        blank && !blankPoints
           ? null
           : h(
               "div",
               { class: "grade-row" },
-              pick(true, "✓ Correcta"),
-              pick(false, "✗ Incorrecta"),
+              pick(true, blank ? "✓ Dar por buena" : "✓ Correcta"),
+              pick(false, blank ? "Dejar en blanco" : "✗ Incorrecta"),
               shortPoints ? h("label", { class: "points-label small" }, "Puntos ", points, ` de ${fmt(current.valor)}`) : null,
               status
             )

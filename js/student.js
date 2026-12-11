@@ -1354,7 +1354,9 @@ function showReview(r, onBack = null) {
         q.respuesta ? h("p", { class: "review-open" }, q.respuesta) : h("p", { class: "muted" }, "(en blanco)")
       );
     }
-    const state = q.respuesta === null ? "blank" : (q.tipo === "corta" ? q.acertada : q.respuesta === q.correcta) ? "ok" : "bad";
+    // Respuesta corta en blanco a la que el profesor ha dado puntos (pregunta impugnada o anulada): cuenta como contestada.
+    const blankGraded = q.tipo === "corta" && q.respuesta === null && (q.acertada || (typeof q.puntos === "number" && q.puntos > 0));
+    const state = q.respuesta === null && !blankGraded ? "blank" : (q.tipo === "corta" ? q.acertada : q.respuesta === q.correcta) ? "ok" : "bad";
     // Respuesta corta con parte de los puntos (puestos a mano por el profesor).
     const partial = q.tipo === "corta" && state === "bad" && typeof q.puntos === "number" && q.puntos > 0;
     const label = partial ? `${formatNumber(q.puntos)} de ${pts(q.valor)}` : { ok: "Correcta", bad: "Incorrecta", blank: "En blanco" }[state];
