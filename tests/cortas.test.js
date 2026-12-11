@@ -71,9 +71,14 @@ test("gradeExam: acierto suma, error no resta, vacío es en blanco", () => {
   const r = gradeExam(qs, { q1: "Na Cl", q2: "a", q3: "fuego", q4: "   " }, { penalty: { num: 1, den: 3 } });
   assert.deepEqual([r.aciertos, r.errores, r.blancos, r.puntos, r.nota], [2, 1, 1, 2, 5]);
   assert.throws(() => gradeExam(qs, { q1: 3 }), /no válida/);
-  // corrección a mano: manda sobre la automática; las en blanco siguen en blanco
+  // corrección a mano: manda sobre la automática; una en blanco puntúa si el profesor la da por buena (pregunta anulada)
   const m = gradeExam(qs, { q1: "ClNa", q3: "agua", q4: "" }, { shortOverrides: { q1: true, q3: false, q4: true } });
-  assert.deepEqual([m.aciertos, m.errores, m.blancos], [1, 1, 2]);
+  assert.deepEqual([m.aciertos, m.errores, m.blancos], [2, 1, 1]);
+  // en blanco marcada como incorrecta (o con 0 puntos): sigue en blanco, no es un error
+  for (const o of [false, 0]) {
+    const z = gradeExam(qs, { q4: "" }, { shortOverrides: { q4: o } });
+    assert.deepEqual([z.aciertos, z.errores, z.blancos], [0, 0, 4]);
+  }
 });
 
 const GIFT = `::T1::Uno{=a~b~c~d}
@@ -268,5 +273,24 @@ test("gradeExam con puntos a medias en una respuesta corta", () => {
   assert.deepEqual([r.aciertos, r.errores, r.puntos], [3, 0, 3.5]);
   assert.equal(gradeExam(qs, { q2: "ClNa" }, { shortOverrides: { q2: 0 } }).errores, 1);
   assert.equal(gradeExam(qs, { q2: "ClNa" }, { shortOverrides: { q2: 99 } }).puntos, 2, "nunca más que su valor");
-  assert.equal(gradeExam(qs, {}, { shortOverrides: { q2: 1 } }).blancos, 4 - 1, "en blanco no suma");
+  const b = gradeExam(qs, {}, { shortOverrides: { q2: 1 } });
+  assert.deepEqual([b.aciertos, b.blancos, b.puntos], [1, 4 - 2, 1], "en blanco con puntos a mano: suma esos puntos");
+});
+
+test("servidor: una respuesta corta en blanco se puede dar por buena (pregunta impugnada)", () => {
+  const env = makeEnv();
+  const r = env.post({ action: "createExam", token: "secreto", titulo: "Imp", grupo_destino: "2A", mostrar_nota: true, preguntas: parseGift("::T1::Uno{=a~b~c~d}\n\n::C1::Fórmula del agua{=H2O}") });
+  env.post({ action: "submit", examId: r.id, nombre: "Ana", apellidos: "López", envioId: "e1", respuestas: { q1: "a", q2: "" } });
+  let g = plain(env.post({ action: "grade", token: "secreto", examId: r.id, envioId: "e1", qid: "q2", correcta: true }));
+  assert.deepEqual([g.ok, g.acertada, g.aciertos, g.errores, g.nota], [true, true, 2, 0, 10]);
+  const res = plain(env.post({ action: "results", token: "secreto", examId: r.id }));
+  assert.deepEqual(res.rows[0].cortas.q2, { texto: "", auto: false, manual: true });
+  env.post({ action: "setReview", token: "secreto", id: r.id, revision: true });
+  const rev = plain(env.post({ action: "review", examId: r.id, envioId: "e1" })).review.questions[1];
+  assert.deepEqual([rev.respuesta, rev.acertada], [null, true]);
+  // puntos a medias y vuelta a «en blanco»
+  g = plain(env.post({ action: "grade", token: "secreto", examId: r.id, envioId: "e1", qid: "q2", puntos: 0.5 }));
+  assert.deepEqual([g.puntos, g.acertada, g.nota], [0.5, false, 7.5]);
+  g = plain(env.post({ action: "grade", token: "secreto", examId: r.id, envioId: "e1", qid: "q2", correcta: null }));
+  assert.deepEqual([g.aciertos, g.errores, g.nota], [1, 0, 5]);
 });

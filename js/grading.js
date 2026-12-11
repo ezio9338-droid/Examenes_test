@@ -105,7 +105,9 @@ export function gradeExam(questions, answers, opts = {}) {
       }
       // Todo o nada: con varios cuadros solo está bien si lo están todos; en blanco, si no rellenó ninguno.
       const manual = shortOverrides[q.id];
-      if (shortIsBlank(q, given)) blancos++;
+      // En blanco, salvo que el profesor le dé puntos a mano (p. ej. al anular una pregunta: se da por buena a todos).
+      const graded = manual === true || (typeof manual === "number" && Number.isFinite(manual) && manual > 0);
+      if (shortIsBlank(q, given) && !graded) blancos++;
       else if (typeof manual === "number" && Number.isFinite(manual)) {
         const pts = Math.min(Math.max(manual, 0), valor); // puntos a medias puestos por el profesor
         if (pts > 0) {

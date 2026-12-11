@@ -22,7 +22,9 @@ export function questionOutcome(q, row) {
   }
   if (q.tipo === "corta") {
     const a = row.cortas?.[q.id] ?? { texto: "", auto: false, manual: null };
-    if (!String(a.texto ?? "").trim()) return { estado: "blank", puntos: 0 };
+    // En blanco, salvo que el profesor le haya dado puntos a mano (pregunta impugnada o anulada).
+    const graded = a.manual === true || (typeof a.manual === "number" && a.manual > 0);
+    if (!String(a.texto ?? "").trim() && !graded) return { estado: "blank", puntos: 0 };
     if (typeof a.manual === "number") {
       const p = Math.min(Math.max(a.manual, 0), valor);
       return { estado: p >= valor ? "ok" : p > 0 ? "partial" : "bad", puntos: p };

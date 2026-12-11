@@ -60,7 +60,7 @@ const IMAGE_CHUNK = 40000;             // una celda admite 50 000 caracteres
 const CACHE_PART = 90000;              // una entrada de caché admite 100 KB
 const CACHE_SECONDS = 21600;
 const IMAGE_MIMES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
-const FEATURES = ['imagenes', 'abiertas', 'correccion', 'revision', 'cortas', 'instrucciones', 'exportar', 'cuadros', 'practica', 'convertir_practica', 'convalidable', 'margen', 'tiempo', 'puntos_cortas', 'estadisticas'];         // capacidades de esta versión del script (las lee el panel)
+const FEATURES = ['imagenes', 'abiertas', 'correccion', 'revision', 'cortas', 'instrucciones', 'exportar', 'cuadros', 'practica', 'convertir_practica', 'convalidable', 'margen', 'tiempo', 'puntos_cortas', 'estadisticas', 'puntos_blancos'];         // capacidades de esta versión del script (las lee el panel)
 const DEFAULT_ALLOWED_EXITS = 3;   // salidas permitidas antes del envío automático
 const MAX_ALLOWED_EXITS = 20;
 
@@ -979,8 +979,8 @@ function shortOverrides_(row, H) {
 // ¿Está bien una respuesta corta? La corrección a mano, si la hay; si no, la automática. En blanco nunca.
 // Con puntos a medias no está bien del todo (ver shortPoints_).
 function shortCorrect_(q, given, overrides) {
-  if (shortIsBlank_(q, given)) return false;
   var m = overrides[q.id];
+  if (shortIsBlank_(q, given)) return m === true || (typeof m === 'number' && m >= questionValue_(q));
   if (typeof m === 'number') return m >= questionValue_(q);
   return typeof m === 'boolean' ? m : shortAllCorrect_(q, given);
 }
@@ -1001,7 +1001,7 @@ function convalidablePart_(questions) {
 // Puntos a medias puestos a mano en una respuesta corta, o null si no los tiene (correcta/incorrecta o automática).
 function shortPoints_(q, given, overrides) {
   var m = overrides[q.id];
-  if (typeof m !== 'number' || !isFinite(m) || shortIsBlank_(q, given)) return null;
+  if (typeof m !== 'number' || !isFinite(m)) return null;
   return Math.min(Math.max(m, 0), questionValue_(q));
 }
 
@@ -1041,7 +1041,9 @@ function gradeExam_(questions, answers, opts) {
       }
       // Todo o nada: con varios cuadros solo está bien si lo están todos; en blanco, si no rellenó ninguno.
       var m = manual[q.id];
-      if (shortIsBlank_(q, given)) blancos++;
+      // En blanco, salvo que el profesor le dé puntos a mano (p. ej. al anular una pregunta: se da por buena a todos).
+      var graded = m === true || (typeof m === 'number' && isFinite(m) && m > 0);
+      if (shortIsBlank_(q, given) && !graded) blancos++;
       else if (typeof m === 'number' && isFinite(m)) {
         var pts = Math.min(Math.max(m, 0), valor); // puntos a medias puestos por el profesor
         if (pts > 0) {
