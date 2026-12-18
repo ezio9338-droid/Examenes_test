@@ -2,7 +2,7 @@
 // textContent: nunca se inserta HTML procedente del servidor.
 import { fetchExam, fetchTime, submitExam, fetchReview, beaconSubmit, NetworkError, ConfigError } from "./api.js";
 import { h } from "./dom.js";
-import { isReducedWindow, mouseExitZone, trackLargest } from "./presence.js";
+import { isReducedWindow, mouseExitZone, trackLargest, isTabletDevice } from "./presence.js";
 import { createWatcher } from "./watch.js";
 import { richNodes, formatNodes } from "./rich.js";
 import { stripFormat } from "./format.js";
@@ -88,12 +88,13 @@ const fsSupported = Boolean(document.documentElement.requestFullscreen || docume
 
 const fsState = { failed: false }; // true si el navegador ha rechazado la pantalla completa: ya no se exige
 
-// Tableta (o móvil): el puntero principal es el dedo. El iPad también se reconoce cuando Safari se presenta como un
-// Mac («sitio web de escritorio», activado por defecto en iPad): un «Mac» con pantalla táctil es un iPad.
-// Los portátiles táctiles (puntero principal: ratón o panel) no cuentan como tableta.
-const isTablet =
-  (window.matchMedia?.("(pointer: coarse)").matches ?? false) ||
-  (/Macintosh/.test(navigator.userAgent) && (navigator.maxTouchPoints ?? 0) > 1);
+// Tableta (o móvil): iPad, Android (también con teclado o en «versión de escritorio»)... Ver isTabletDevice.
+// Una tableta Samsung con funda-teclado no se reconocía: se le exigía la pantalla completa y se quedaba bloqueada.
+const isTablet = isTabletDevice({
+  coarse: window.matchMedia?.("(pointer: coarse)").matches ?? false,
+  userAgent: navigator.userAgent,
+  touchPoints: navigator.maxTouchPoints,
+});
 
 // La pantalla completa, si el profesor la exige, solo se pide en ordenadores (Mac, Windows...): en tabletas y
 // móviles su comportamiento depende demasiado del navegador, y allí la vigilancia funciona sin ella.
@@ -780,21 +781,23 @@ function renderExam(session) {
   const cover = h("div", { class: "away-cover", hidden: true, role: "alert" }, coverTitle, coverMain, coverNote, fsBtn);
 
   function applyCover(reason) {
+    // Si ya está a pantalla completa, lo que falta es otra cosa (ventana, foco): no se le pide la pantalla completa.
+    const askFs = fsActive && !fsElement();
     if (reason === "prepare") {
-      coverTitle.textContent = fsActive ? "Pon el examen a pantalla completa" : "Pon el examen a toda la pantalla";
-      coverMain.firstChild.textContent = fsActive
+      coverTitle.textContent = askFs ? "Pon el examen a pantalla completa" : "Pon el examen a toda la pantalla";
+      coverMain.firstChild.textContent = askFs
         ? "Toca el botón (o cualquier parte de la pantalla) para empezar."
         : "Cierra la pantalla dividida o amplía la ventana del examen para empezar.";
       coverNote.textContent = "Esto todavía no cuenta como salida.";
     } else if (reason === "away") {
       coverTitle.textContent = "⚠ Examen oculto";
-      coverMain.firstChild.textContent = fsActive
+      coverMain.firstChild.textContent = askFs
         ? "Vuelve a la pantalla completa del examen para continuar."
         : "Vuelve a la ventana completa del examen para continuar.";
       coverNote.textContent = "Mientras estés fuera, el examen no se muestra y el tiempo que pasas fuera queda registrado.";
     }
     cover.hidden = !reason;
-    fsBtn.hidden = !(reason && fsActive && !fsElement());
+    fsBtn.hidden = !(reason && askFs);
     if (!sending) fieldset.disabled = Boolean(reason);
   }
 

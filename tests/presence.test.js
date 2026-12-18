@@ -70,3 +70,31 @@ test("iPad que da el tamaño de la ventana como tamaño de pantalla: se compara 
   assert.equal(isReducedWindow({ ...tab, innerWidth: 585, innerHeight: 688, screenWidth: 1180, screenHeight: 820, largest }), true, "iPad que da bien la pantalla: igual que antes");
   assert.equal(trackLargest(largest, 0, 0), largest);
 });
+
+/* ---------------------------- tableta u ordenador ---------------------------- */
+import { isTabletDevice } from "../js/presence.js";
+
+const UA = {
+  samsung: "Mozilla/5.0 (Linux; Android 14; SM-X710) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/25.0 Chrome/121.0 Safari/537.36",
+  androidDesktop: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
+  chromebook: "Mozilla/5.0 (X11; CrOS x86_64 14541.0.0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
+  mac: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Safari/605.1.15",
+  windows: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
+};
+
+test("tableta Samsung con funda-teclado (puntero fino) es tableta: no se le exige pantalla completa", () => {
+  assert.equal(isTabletDevice({ coarse: false, userAgent: UA.samsung, touchPoints: 10 }), true);
+});
+
+test("Android en «versión de escritorio» (se presenta como Linux) con pantalla táctil es tableta", () => {
+  assert.equal(isTabletDevice({ coarse: false, userAgent: UA.androidDesktop, touchPoints: 10 }), true);
+  assert.equal(isTabletDevice({ coarse: false, userAgent: UA.androidDesktop, touchPoints: 0 }), false); // Linux de escritorio
+});
+
+test("iPad como Mac es tableta; Mac, Windows y Chromebook táctiles con ratón son ordenador", () => {
+  assert.equal(isTabletDevice({ coarse: false, userAgent: UA.mac, touchPoints: 5 }), true);
+  assert.equal(isTabletDevice({ coarse: false, userAgent: UA.mac, touchPoints: 0 }), false);
+  assert.equal(isTabletDevice({ coarse: false, userAgent: UA.windows, touchPoints: 10 }), false);
+  assert.equal(isTabletDevice({ coarse: false, userAgent: UA.chromebook, touchPoints: 10 }), false);
+  assert.equal(isTabletDevice({ coarse: true, userAgent: UA.windows, touchPoints: 10 }), true);
+});
