@@ -46,3 +46,21 @@ export function trackLargest(largest, width, height) {
   if (!(width > 0 && height > 0)) return largest;
   return !largest || width * height > largest.width * largest.height ? { width, height } : largest;
 }
+
+/**
+ * ¿Tableta o móvil? Allí no se exige la pantalla completa y la vigilancia usa las señales propias de las tabletas.
+ *  - El puntero principal es el dedo (coarse).
+ *  - iPad con Safari presentándose como Mac («sitio web de escritorio»): un «Mac» con pantalla táctil.
+ *  - Android (Samsung, etc.), también con teclado o funda con panel táctil, donde el puntero pasa a ser «fino».
+ *  - Android en «versión de escritorio» (Chrome, Samsung Internet): se presenta como Linux de escritorio; un
+ *    «Linux» con pantalla táctil es una tableta (no los Chromebook).
+ * Los portátiles Windows o Mac táctiles (puntero principal: ratón o panel) siguen contando como ordenador.
+ */
+export function isTabletDevice({ coarse = false, userAgent = "", touchPoints = 0 }) {
+  if (coarse) return true;
+  if (/Android|SamsungBrowser/i.test(userAgent)) return true;
+  const touch = (touchPoints ?? 0) > 1;
+  if (touch && /Macintosh/.test(userAgent)) return true;
+  if (touch && /Linux/.test(userAgent) && !/CrOS/.test(userAgent)) return true;
+  return false;
+}
